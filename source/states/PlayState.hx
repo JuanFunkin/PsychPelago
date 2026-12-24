@@ -268,6 +268,7 @@ class PlayState extends MusicBeatState
 	public static var nextReloadAll:Bool = false;
 	override public function create()
 	{
+		archipelago.APGame.clearDeath();
 		//trace('Playback Rate: ' + playbackRate);
 		_lastLoadedModDirectory = Mods.currentModDirectory;
 		Paths.clearStoredMemory();
@@ -1769,6 +1770,12 @@ class PlayState extends MusicBeatState
 			health = 0;
 			trace("RESET = True");
 		}
+		// DeathLink: waits until the song is actually running
+		if (!startingSong && !endingSong && !inCutscene && !isDead && !practiceMode && archipelago.APGame.takeDeath())
+		{
+			health = 0;
+			doDeathCheck(true);
+		}
 		doDeathCheck();
 
 		if (unspawnNotes[0] != null)
@@ -1908,6 +1915,13 @@ class PlayState extends MusicBeatState
 		return health;
 	}
 
+	// Pauses the song when the Archipelago text client is opened
+	public function pauseForConsole()
+	{
+		if (startedCountdown && canPause && !paused && !endingSong && !isDead)
+			openPauseMenu();
+	}
+
 	function openPauseMenu()
 	{
 		FlxG.camera.followLerp = 0;
@@ -2032,6 +2046,7 @@ class PlayState extends MusicBeatState
 				if(autoUpdateRPC) DiscordClient.changePresence("Game Over - " + detailsText, SONG.song + " (" + storyDifficultyText + ")", iconP2.getCharacter());
 				#end
 				isDead = true;
+				archipelago.APGame.onDeath();
 				return true;
 			}
 		}
@@ -2434,6 +2449,10 @@ class PlayState extends MusicBeatState
 		var ret:Dynamic = callOnScripts('onEndSong', null, true);
 		if(ret != LuaUtils.Function_Stop && !transitioning)
 		{
+			// Archipelago checks don't count with botplay, practice mode or from the chart editor
+			if (!chartingMode && !practiceMode && !cpuControlled)
+				archipelago.APGame.onSongCleared(Math.isNaN(ratingPercent) ? 0 : ratingPercent);
+
 			#if !switch
 			var percent:Float = ratingPercent;
 			if(Math.isNaN(percent)) percent = 0;

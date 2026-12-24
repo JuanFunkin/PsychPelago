@@ -27,6 +27,7 @@ class MainMenuState extends MusicBeatState
 	var optionShit:Array<String> = [
 		'story_mode',
 		'freeplay',
+		'archipelago',
 		#if MODS_ALLOWED 'mods', #end
 		'credits'
 	];
@@ -81,8 +82,10 @@ class MainMenuState extends MusicBeatState
 
 		for (num => option in optionShit)
 		{
-			var item:FlxSprite = createMenuItem(option, 0, (num * 140) + 90);
-			item.y += (4 - optionShit.length) * 70; // Offsets for when you have anything other than 4 items
+			// Items get closer together when there are more than 4, to keep them on screen
+			var spacing:Int = optionShit.length > 4 ? 126 : 140;
+			var item:FlxSprite = createMenuItem(option, 0, (num * spacing) + 90);
+			item.y += (4 - optionShit.length) * (optionShit.length > 4 ? 40 : 70);
 			item.screenCenter(X);
 		}
 
@@ -297,6 +300,8 @@ class MainMenuState extends MusicBeatState
 							MusicBeatState.switchState(new StoryMenuState());
 						case 'freeplay':
 							MusicBeatState.switchState(new FreeplayState());
+						case 'archipelago':
+							MusicBeatState.switchState(new archipelago.APMenuState());
 
 						#if MODS_ALLOWED
 						case 'mods':

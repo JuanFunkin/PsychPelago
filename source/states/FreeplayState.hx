@@ -52,6 +52,11 @@ class FreeplayState extends MusicBeatState
 
 	var player:MusicPlayer;
 
+	// Archipelago: seed entry of each listed song (only when connected to a seed)
+	var apSongs:Array<archipelago.APClient.APSong> = [];
+	var apText:FlxText;
+	var apRevision:Int = -1;
+
 	override function create()
 	{
 		//Paths.clearStoredMemory();
@@ -78,7 +83,8 @@ class FreeplayState extends MusicBeatState
 
 		for (i in 0...WeekData.weeksList.length)
 		{
-			if(weekIsLocked(WeekData.weeksList[i])) continue;
+			// In Archipelago the items decide what is unlocked, not the story progress
+			if(!archipelago.APGame.active && weekIsLocked(WeekData.weeksList[i])) continue;
 
 			var leWeek:WeekData = WeekData.weeksLoaded.get(WeekData.weeksList[i]);
 			var leSongs:Array<String> = [];
@@ -98,10 +104,25 @@ class FreeplayState extends MusicBeatState
 				{
 					colors = [146, 113, 253];
 				}
+				if(archipelago.APGame.active)
+				{
+					var entry = archipelago.APGame.find(leWeek.folder, song[0]);
+					if(entry == null || apSongs.contains(entry)) continue;
+					apSongs.push(entry);
+				}
 				addSong(song[0], i, song[1], FlxColor.fromRGB(colors[0], colors[1], colors[2]));
 			}
 		}
 		Mods.loadTopMod();
+
+		if(songs.length < 1)
+		{
+			// Connected, but none of the songs of the seed are installed
+			FlxTransitionableState.skipNextTransIn = true;
+			persistentUpdate = false;
+			MusicBeatState.switchState(new archipelago.APMenuState());
+			return;
+		}
 
 		bg = new FlxSprite().loadGraphic(Paths.image('menuDesat'));
 		bg.antialiasing = ClientPrefs.data.antialiasing;
@@ -185,6 +206,13 @@ class FreeplayState extends MusicBeatState
 		
 		player = new MusicPlayer(this);
 		add(player);
+
+		if(archipelago.APGame.active)
+		{
+			apText = new FlxText(10, 8, 0, '', 20);
+			apText.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+			add(apText);
+		}
 		
 		changeSelection();
 		updateTexts();
@@ -217,8 +245,11 @@ class FreeplayState extends MusicBeatState
 	var stopMusicPlay:Bool = false;
 	override function update(elapsed:Float)
 	{
-		if(WeekData.weeksList.length < 1)
+		if(WeekData.weeksList.length < 1 || songs.length < 1)
 			return;
+
+		if(apText != null && apRevision != archipelago.APGame.client.revision)
+			refreshArchipelago();
 
 		if (FlxG.sound.music.volume < 0.7)
 			FlxG.sound.music.volume += 0.5 * elapsed;
@@ -403,6 +434,18 @@ class FreeplayState extends MusicBeatState
 				player.pauseOrResume(!player.playing);
 			}
 		}
+		else if (controls.ACCEPT && !player.playingMusic && isSongLocked(curSelected))
+		{
+			var entry = apSongs[curSelected];
+			var client = archipelago.APGame.client;
+			missingText.text = entry.goal
+				? 'GOAL SONG LOCKED\nFunk Tokens: ${client.tokens()}/${client.tokensRequired}'
+				: 'SONG LOCKED\nIts unlock item has not arrived yet.';
+			missingText.screenCenter(Y);
+			missingText.visible = true;
+			missingTextBG.visible = true;
+			FlxG.sound.play(Paths.sound('cancelMenu'));
+		}
 		else if (controls.ACCEPT && !player.playingMusic)
 		{
 			persistentUpdate = false;
@@ -539,6 +582,8 @@ class FreeplayState extends MusicBeatState
 			}
 		}
 		
+		applyArchipelagoLooks();
+
 		Mods.currentModDirectory = songs[curSelected].folder;
 		PlayState.storyWeek = songs[curSelected].week;
 		Difficulty.loadFromWeek();
@@ -556,6 +601,37 @@ class FreeplayState extends MusicBeatState
 
 		changeDiff();
 		_updateSongLastDifficulty();
+	}
+
+	function isSongLocked(index:Int):Bool
+		return index < apSongs.length && !archipelago.APGame.client.isUnlocked(apSongs[index]);
+
+	function refreshArchipelago()
+	{
+		var client = archipelago.APGame.client;
+		apRevision = client.revision;
+		var state:String = client.status == Connected ? '' : '  (OFFLINE)';
+		var goal:String = '';
+		for (entry in apSongs)
+			if(entry.goal) goal = '\nGoal: ${entry.song}${client.goalDone ? ' - DONE!' : ''}';
+		apText.text = 'Funk Tokens: ${client.tokens()}/${client.tokensRequired}$state$goal';
+		applyArchipelagoLooks();
+	}
+
+	// Locked songs are dark, cleared ones are green
+	function applyArchipelagoLooks()
+	{
+		for (num => entry in apSongs)
+		{
+			var item:Alphabet = grpSongs.members[num];
+			var icon:HealthIcon = iconArray[num];
+			var alpha:Float = (num == curSelected) ? 1 : 0.6;
+			if(isSongLocked(num)) alpha *= 0.4;
+			item.alpha = icon.alpha = alpha;
+			var cleared:Bool = archipelago.APGame.client.isCleared(entry);
+			for (letter in item.members)
+				if(letter != null) letter.color = cleared ? 0xFF7CFC7C : FlxColor.WHITE;
+		}
 	}
 
 	inline private function _updateSongLastDifficulty()
