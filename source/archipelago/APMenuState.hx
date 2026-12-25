@@ -112,7 +112,15 @@ class APMenuState extends MusicBeatState
 				openSubState(new APSongSelectSubState(songs));
 			}
 		});
-		number('Starting songs', function() return settings.startingSongs, function(v) settings.startingSongs = v, 1, 10);
+		rows.push({
+			label: function() return 'Starting songs: < ${Std.int(Math.min(settings.startingSongs, APSongs.maxStartingSongs()))} >',
+			change: function(step)
+			{
+				var max:Int = APSongs.maxStartingSongs();
+				var current:Int = Std.int(Math.min(settings.startingSongs, max));
+				settings.startingSongs = FlxMath.wrap(current + step, 1, max);
+			}
+		});
 		number('Checks per song', function() return settings.checksPerSong, function(v) settings.checksPerSong = v, 1, 3);
 		number('Funk Tokens', function() return settings.funkTokens, function(v) settings.funkTokens = v, 1, 50);
 		number('Tokens required', function() return settings.tokensRequired, function(v) settings.tokensRequired = v, 10, 100, 5, '%');
@@ -126,8 +134,9 @@ class APMenuState extends MusicBeatState
 			change: function(_) settings.deathLink = !settings.deathLink,
 			accept: function() settings.deathLink = !settings.deathLink
 		});
+		toggleGoal();
 		rows.push({
-			label: function() return 'Goal song: < ${settings.goalSong} >',
+			label: function() return settings.goalAllSongs ? 'Goal song: (not used)' : 'Goal song: < ${settings.goalSong} >',
 			change: function(step)
 			{
 				var names:Array<String> = ['random'].concat([for (song in APSongs.selected()) APSongs.label(song)]);
@@ -154,6 +163,17 @@ class APMenuState extends MusicBeatState
 		toggle('Messages while closed', function() return settings.consolePopups, function(v) settings.consolePopups = v);
 		number('Message time', function() return settings.popupSeconds, function(v) settings.popupSeconds = v, 2, 30, 1, 's');
 		rows.push({label: function() return '> SHOW / HIDE TEXT CLIENT', accept: function() APConsole.instance.toggle()});
+	}
+
+	function toggleGoal()
+	{
+		var settings = APData.settings;
+		var flip = function() settings.goalAllSongs = !settings.goalAllSongs;
+		rows.push({
+			label: function() return 'Goal: < ${settings.goalAllSongs ? 'Clear all songs (no tokens)' : 'Final song (Funk Tokens)'} >',
+			change: function(_) flip(),
+			accept: flip
+		});
 	}
 
 	function header(name:String)

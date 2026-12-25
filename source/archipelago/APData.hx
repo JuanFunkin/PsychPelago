@@ -14,6 +14,7 @@ typedef APSettings =
 	var minimumDifficulty:Int;
 	var deathLink:Bool;
 	var goalSong:String;
+	var goalAllSongs:Bool;
 	/** Songs left out of the YAML. New mod songs are included by default. **/
 	var excluded:Array<String>;
 
@@ -57,6 +58,7 @@ class APData
 				minimumDifficulty: 0,
 				deathLink: false,
 				goalSong: 'random',
+				goalAllSongs: false,
 				excluded: [],
 				consoleKey: flixel.input.keyboard.FlxKey.F8,
 				consoleOpacity: 75,

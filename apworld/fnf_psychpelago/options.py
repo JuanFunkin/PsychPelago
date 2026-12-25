@@ -20,10 +20,11 @@ class ModSongs(OptionList):
 
 
 class StartingSongs(Range):
-    """How many songs are unlocked when you start."""
+    """How many songs are unlocked when you start. Limited to the songs you chose
+    (not counting the goal song)."""
     display_name = "Starting Songs"
     range_start = 1
-    range_end = 10
+    range_end = 326  # every vanilla song plus every mod slot
     default = 3
 
 
@@ -33,6 +34,15 @@ class ChecksPerSong(Range):
     range_start = 1
     range_end = 3
     default = 2
+
+
+class Goal(Choice):
+    """final_song: collect Funk Tokens to unlock the goal song and clear it.
+    all_songs: clear every song. There are no Funk Tokens."""
+    display_name = "Goal"
+    option_final_song = 0
+    option_all_songs = 1
+    default = 0
 
 
 class GoalSong(FreeText):
@@ -81,6 +91,7 @@ class PsychPelagoOptions(PerGameCommonOptions):
     mod_songs: ModSongs
     starting_songs: StartingSongs
     checks_per_song: ChecksPerSong
+    goal: Goal
     goal_song: GoalSong
     funk_tokens: FunkTokens
     funk_tokens_required: FunkTokensRequired

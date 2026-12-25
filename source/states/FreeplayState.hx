@@ -640,7 +640,9 @@ class FreeplayState extends MusicBeatState
 		var goal:String = '';
 		for (entry in apSongs)
 			if(entry.goal) goal = '\nGoal: ${entry.song}${client.goalDone ? ' - DONE!' : ''}';
-		apText.text = 'Funk Tokens: ${client.tokens()}/${client.tokensRequired}$state$goal';
+		apText.text = client.allSongs
+			? 'Songs cleared: ${client.clearedCount()}/${client.songs.length}$state\nGoal: clear them all${client.goalDone ? ' - DONE!' : ''}'
+			: 'Funk Tokens: ${client.tokens()}/${client.tokensRequired}$state$goal';
 		applyArchipelagoLooks();
 	}
 

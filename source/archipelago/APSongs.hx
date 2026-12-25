@@ -55,6 +55,10 @@ class APSongs
 		return [for (song in collect()) if (excluded.indexOf(key(song.mod, song.song)) < 0) song];
 	}
 
+	/** Every selected song can start unlocked, except the final one. **/
+	public static function maxStartingSongs():Int
+		return Std.int(Math.max(1, selected().length - (APData.settings.goalAllSongs ? 0 : 1)));
+
 	/** Returns the path of the written file. Throws with a readable message on failure. **/
 	public static function exportYaml():String
 	{
@@ -83,7 +87,8 @@ class APSongs
 			quote(APClient.GAME) + ':',
 			'  vanilla_songs: ' + quote(vanilla),
 			'  mod_songs: ' + quote(mods),
-			'  starting_songs: ' + settings.startingSongs,
+			'  starting_songs: ' + Std.int(Math.min(settings.startingSongs, maxStartingSongs())),
+			'  goal: ' + (settings.goalAllSongs ? 'all_songs' : 'final_song'),
 			'  checks_per_song: ' + settings.checksPerSong,
 			'  goal_song: ' + quote(goal),
 			'  funk_tokens: ' + settings.funkTokens,

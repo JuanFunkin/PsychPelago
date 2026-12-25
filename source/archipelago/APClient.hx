@@ -51,6 +51,8 @@ class APClient
 	public var songs(default, null):Array<APSong> = [];
 	public var tokensRequired(default, null):Int = 0;
 	public var tokenItem(default, null):Int = 0;
+	/** The goal is clearing every song, without tokens or a final song. **/
+	public var allSongs(default, null):Bool = false;
 	public var minimumAccuracy(default, null):Int = 0;
 	public var minimumDifficulty(default, null):Int = 0;
 	public var deathLink(default, null):Bool = false;
@@ -299,6 +301,7 @@ class APClient
 		songs = data.songs;
 		tokenItem = data.token_item;
 		tokensRequired = data.tokens_required;
+		allSongs = data.all_songs == true;
 		minimumAccuracy = data.minimum_accuracy;
 		minimumDifficulty = data.minimum_difficulty;
 		deathLink = data.death_link == true;
@@ -317,6 +320,7 @@ class APClient
 		// The owner may add checks it saved while offline.
 		if (onConnected != null) onConnected();
 		flushChecks();
+		checkAllSongs();
 		if (goalDone) sendPacket({cmd: 'StatusUpdate', status: 30});
 	}
 
@@ -344,7 +348,19 @@ class APClient
 		progressChanged();
 		if (status == Connected) sendPacket({cmd: 'LocationChecks', locations: fresh});
 		else log('Offline: ${fresh.length} check(s) saved, they will be sent on reconnect.', 0xFFD060);
+		checkAllSongs();
 	}
+
+	public function clearedCount():Int
+	{
+		var count:Int = 0;
+		for (song in songs)
+			if (isCleared(song)) count++;
+		return count;
+	}
+
+	function checkAllSongs()
+		if (allSongs && hasSeed && clearedCount() == songs.length) completeGoal();
 
 	public function completeGoal()
 	{

@@ -66,7 +66,7 @@ class PsychPelagoWorld(World):
     location_name_to_id = LOCATION_IDS
 
     songs: list[SongEntry]
-    goal: SongEntry
+    goal: SongEntry | None  # None when the goal is to clear every song
     starting: list[SongEntry]
     token_count: int
     tokens_required: int
@@ -93,6 +93,12 @@ class PsychPelagoWorld(World):
         if len(songs) < 2:
             raise OptionError(f"{self.player_name}: choose at least 2 songs (vanilla_songs / mod_songs).")
         self.songs = songs
+
+        if self.options.goal == self.options.goal.option_all_songs:
+            self.goal = None
+            self.starting = self.random.sample(songs, min(self.options.starting_songs.value, len(songs)))
+            self.token_count = self.tokens_required = 0
+            return
 
         wanted = self.options.goal_song.value.strip()
         if wanted.lower() in ("", "random"):
@@ -136,7 +142,11 @@ class PsychPelagoWorld(World):
                 menu.locations.append(location)
 
         victory = PsychPelagoLocation(self.player, "Goal Song Cleared", None, menu)
-        victory.access_rule = lambda state: state.has(TOKEN, self.player, self.tokens_required)
+        if self.goal is None:
+            names = [entry.name for entry in self.songs]
+            victory.access_rule = lambda state: state.has_all(names, self.player)
+        else:
+            victory.access_rule = lambda state: state.has(TOKEN, self.player, self.tokens_required)
         victory.place_locked_item(PsychPelagoItem("Victory", ItemClassification.progression, None, self.player))
         menu.locations.append(victory)
 
@@ -172,6 +182,7 @@ class PsychPelagoWorld(World):
             "songs": [describe(entry) for entry in self.songs],
             "token_item": self.item_name_to_id[TOKEN],
             "tokens_required": self.tokens_required,
+            "all_songs": self.goal is None,
             "minimum_accuracy": self.options.minimum_accuracy.value,
             "minimum_difficulty": self.options.minimum_difficulty.value,
             "death_link": bool(self.options.death_link.value),
