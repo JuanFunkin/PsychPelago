@@ -22,6 +22,9 @@ typedef APSettings =
 	var consoleWidth:Int;
 	var consoleHeight:Int;
 	var consoleFontSize:Int;
+	var consolePauses:Bool;
+	var consolePopups:Bool;
+	var popupSeconds:Int;
 
 	/** Checks done in each seed, so nothing is lost if the game closes while offline. **/
 	var progress:Array<APProgress>;
@@ -60,6 +63,9 @@ class APData
 				consoleWidth: 50,
 				consoleHeight: 45,
 				consoleFontSize: 16,
+				consolePauses: false,
+				consolePopups: true,
+				popupSeconds: 6,
 				progress: []
 			};
 

@@ -14,10 +14,13 @@ import openfl.text.TextFormat;
 /**
  * Text client drawn over the whole game. It lives outside of Flixel so it works in every state.
  * While it is open the game ignores the keyboard and the mouse.
+ * While it is closed, new messages show up for a few seconds and fade away.
  */
 class APConsole extends Sprite
 {
 	static inline var MAX_LINES:Int = 200;
+	static inline var MAX_POPUPS:Int = 6;
+	static inline var FADE_TIME:Int = 800;
 
 	public static var instance(default, null):APConsole;
 
@@ -26,6 +29,9 @@ class APConsole extends Sprite
 
 	public var isOpen(default, null):Bool = false;
 
+	var panel:Sprite = new Sprite();
+	var popups:Sprite = new Sprite();
+	var popupList:Array<{box:Sprite, expires:Int}> = [];
 	var background:Sprite = new Sprite();
 	var output:TextField = new TextField();
 	var input:TextField = new TextField();
@@ -45,16 +51,19 @@ class APConsole extends Sprite
 	function new()
 	{
 		super();
-		addChild(background);
+		addChild(popups);
+		addChild(panel);
+		panel.addChild(background);
 
 		output.multiline = true;
 		output.wordWrap = true;
-		addChild(output);
+		panel.addChild(output);
 
 		input.type = TextFieldType.INPUT;
 		input.maxChars = 300;
-		addChild(input);
-		visible = false;
+		panel.addChild(input);
+		panel.visible = false;
+		popups.mouseEnabled = popups.mouseChildren = false;
 
 		var stage = Lib.current.stage;
 		// High priority so these run before the game's own listeners.
@@ -78,8 +87,9 @@ class APConsole extends Sprite
 		var size:Int = settings.consoleFontSize;
 		var inputHeight:Float = size + 12;
 
-		x = 8;
-		y = stage.stageHeight - h - 8;
+		panel.x = 8;
+		panel.y = stage.stageHeight - h - 8;
+		placePopups();
 
 		background.graphics.clear();
 		background.graphics.beginFill(0x000000, settings.consoleOpacity / 100);
@@ -109,6 +119,79 @@ class APConsole extends Sprite
 		lines.push(segments);
 		while (lines.length > MAX_LINES) lines.shift();
 		if (isOpen) redraw();
+		else if (APData.settings.consolePopups) popup(segments);
+	}
+
+	function popup(segments:Array<APSegment>)
+	{
+		var settings = APData.settings;
+		var width:Float = Math.max(320, Lib.current.stage.stageWidth * settings.consoleWidth / 100);
+
+		var field:TextField = new TextField();
+		field.defaultTextFormat = new TextFormat('_sans', settings.consoleFontSize, 0xFFFFFF);
+		field.multiline = field.wordWrap = true;
+		field.selectable = false;
+		field.width = width - 12;
+		field.x = 6;
+		field.y = 2;
+
+		var text:String = [for (segment in segments) segment.text].join('');
+		field.text = text;
+		var position:Int = 0;
+		for (segment in segments)
+		{
+			var end:Int = position + segment.text.length;
+			if (end > position && end <= field.text.length)
+				field.setTextFormat(new TextFormat(null, null, segment.color), position, end);
+			position = end;
+		}
+		field.height = field.textHeight + 6;
+
+		var box:Sprite = new Sprite();
+		box.graphics.beginFill(0x000000, settings.consoleOpacity / 100);
+		box.graphics.drawRect(0, 0, width, field.height + 2);
+		box.graphics.endFill();
+		box.addChild(field);
+		popups.addChild(box);
+
+		popupList.push({box: box, expires: Lib.getTimer() + settings.popupSeconds * 1000});
+		while (popupList.length > MAX_POPUPS) popups.removeChild(popupList.shift().box);
+		placePopups();
+	}
+
+	/** Newest message at the bottom. **/
+	function placePopups()
+	{
+		var y:Float = Lib.current.stage.stageHeight - 8;
+		var i:Int = popupList.length - 1;
+		while (i >= 0)
+		{
+			var box:Sprite = popupList[i].box;
+			y -= box.height + 2;
+			box.x = 8;
+			box.y = y;
+			i--;
+		}
+	}
+
+	function clearPopups()
+	{
+		for (entry in popupList) popups.removeChild(entry.box);
+		popupList = [];
+	}
+
+	function updatePopups()
+	{
+		var now:Int = Lib.getTimer();
+		var removed:Bool = false;
+		while (popupList.length > 0 && popupList[0].expires <= now)
+		{
+			popups.removeChild(popupList.shift().box);
+			removed = true;
+		}
+		for (entry in popupList)
+			entry.box.alpha = Math.min(1, (entry.expires - now) / FADE_TIME);
+		if (removed) placePopups();
 	}
 
 	function redraw()
@@ -143,14 +226,16 @@ class APConsole extends Sprite
 	public function toggle()
 	{
 		isOpen = !isOpen;
-		visible = isOpen;
+		panel.visible = isOpen;
 		if (isOpen)
 		{
+			clearPopups();
 			var state = FlxG.state;
-			if (state is PlayState) (cast state : PlayState).pauseForConsole();
+			if (APData.settings.consolePauses && state is PlayState) (cast state : PlayState).pauseForConsole();
 
 			mouseWasVisible = FlxG.mouse.visible;
 			FlxG.mouse.visible = true;
+			FlxG.keys.reset(); // Releases whatever was being held
 			FlxG.keys.enabled = false;
 			FlxG.mouse.enabled = false;
 			layout();
@@ -169,7 +254,11 @@ class APConsole extends Sprite
 
 	function onFrame(_)
 	{
-		if (!isOpen) return;
+		if (!isOpen)
+		{
+			updatePopups();
+			return;
+		}
 		if (focusNextFrame)
 		{
 			focusNextFrame = false;

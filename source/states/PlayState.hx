@@ -412,7 +412,14 @@ class PlayState extends MusicBeatState
 		startCharacterPos(dad, true);
 		dadGroup.add(dad);
 
-		boyfriend = new Character(0, 0, SONG.player1, true);
+		var playerName:String = backend.PlayableCharacters.apply(SONG.player1);
+		boyfriend = new Character(0, 0, playerName, true);
+		if(playerName != SONG.player1)
+		{
+			// The voices belong to the song, not to the skin
+			boyfriend.vocalsFile = getSongVocalsFile(SONG.player1);
+			GameOverSubstate.characterName = backend.PlayableCharacters.deathCharacter(playerName);
+		}
 		startCharacterPos(boyfriend);
 		boyfriendGroup.add(boyfriend);
 		
@@ -712,9 +719,26 @@ class PlayState extends MusicBeatState
 			FlxColor.fromRGB(boyfriend.healthColorArray[0], boyfriend.healthColorArray[1], boyfriend.healthColorArray[2]));
 	}
 
+	function getSongVocalsFile(character:String):String
+	{
+		try
+		{
+			var path:String = Paths.getPath('characters/$character.json', TEXT);
+			#if MODS_ALLOWED
+			var data:Dynamic = haxe.Json.parse(File.getContent(path));
+			#else
+			var data:Dynamic = haxe.Json.parse(openfl.utils.Assets.getText(path));
+			#end
+			return data.vocals_file != null ? data.vocals_file : '';
+		}
+		catch(e:Dynamic) {}
+		return '';
+	}
+
 	public function addCharacterToList(newCharacter:String, type:Int) {
 		switch(type) {
 			case 0:
+				newCharacter = backend.PlayableCharacters.apply(newCharacter);
 				if(!boyfriendMap.exists(newCharacter)) {
 					var newBoyfriend:Character = new Character(0, 0, newCharacter, true);
 					boyfriendMap.set(newCharacter, newBoyfriend);
@@ -2209,6 +2233,8 @@ class PlayState extends MusicBeatState
 						charType = Std.parseInt(value1);
 						if(Math.isNaN(charType)) charType = 0;
 				}
+
+				if(charType == 0) value2 = backend.PlayableCharacters.apply(value2);
 
 				switch(charType) {
 					case 0:

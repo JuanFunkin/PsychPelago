@@ -312,7 +312,8 @@ class Paths
 				if (FileSystem.exists(mods('$mod/$modKey')))
 					return true;
 
-			if (FileSystem.exists(mods(Mods.currentModDirectory + '/' + modKey)) || FileSystem.exists(mods(modKey)))
+			if (FileSystem.exists(mods(Mods.currentModDirectory + '/' + modKey)) || FileSystem.exists(mods(modKey))
+				|| FileSystem.exists(backend.PlayableCharacters.FOLDER + modKey))
 				return true;
 		}
 		#end
@@ -486,6 +487,10 @@ class Paths
 			if(FileSystem.exists(fileToCheck))
 				return fileToCheck;
 		}
+
+		// Playable characters go after the mods, but before the game's own files
+		if(!FileSystem.exists('mods/' + key) && FileSystem.exists(backend.PlayableCharacters.FOLDER + key))
+			return backend.PlayableCharacters.FOLDER + key;
 		return 'mods/' + key;
 	}
 	#end

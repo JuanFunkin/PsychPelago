@@ -150,6 +150,9 @@ class APMenuState extends MusicBeatState
 		number('Width', function() return settings.consoleWidth, function(v) settings.consoleWidth = v, 25, 100, 5, '%');
 		number('Height', function() return settings.consoleHeight, function(v) settings.consoleHeight = v, 20, 95, 5, '%');
 		number('Font size', function() return settings.consoleFontSize, function(v) settings.consoleFontSize = v, 10, 32);
+		toggle('Pause the song when opened', function() return settings.consolePauses, function(v) settings.consolePauses = v);
+		toggle('Messages while closed', function() return settings.consolePopups, function(v) settings.consolePopups = v);
+		number('Message time', function() return settings.popupSeconds, function(v) settings.popupSeconds = v, 2, 30, 1, 's');
 		rows.push({label: function() return '> SHOW / HIDE TEXT CLIENT', accept: function() APConsole.instance.toggle()});
 	}
 
@@ -165,6 +168,15 @@ class APMenuState extends MusicBeatState
 				set(Std.int(Math.max(min, Math.min(max, get() + direction * step))));
 				APConsole.instance.layout();
 			}
+		});
+	}
+
+	function toggle(name:String, get:Void->Bool, set:Bool->Void)
+	{
+		rows.push({
+			label: function() return '$name: < ${get() ? 'On' : 'Off'} >',
+			change: function(_) set(!get()),
+			accept: function() set(!get())
 		});
 	}
 

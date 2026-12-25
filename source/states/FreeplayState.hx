@@ -204,6 +204,11 @@ class FreeplayState extends MusicBeatState
 		bottomText.scrollFactor.set();
 		add(bottomText);
 		
+		var characterText:FlxText = new FlxText(FlxG.width - 610, 72, 600, '', 18);
+		characterText.setFormat(Paths.font("vcr.ttf"), 18, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		characterText.text = 'TAB: Character (${backend.PlayableCharacters.displayName(backend.PlayableCharacters.selected)})';
+		add(characterText);
+
 		player = new MusicPlayer(this);
 		add(player);
 
@@ -352,6 +357,13 @@ class FreeplayState extends MusicBeatState
 				FlxG.sound.play(Paths.sound('cancelMenu'));
 				MusicBeatState.switchState(new MainMenuState());
 			}
+		}
+
+		if(FlxG.keys.justPressed.TAB && !player.playingMusic)
+		{
+			persistentUpdate = false;
+			MusicBeatState.switchState(new CharacterSelectState());
+			return;
 		}
 
 		if(FlxG.keys.justPressed.CONTROL && !player.playingMusic)
