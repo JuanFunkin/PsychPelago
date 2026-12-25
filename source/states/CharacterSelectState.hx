@@ -12,6 +12,7 @@ class CharacterSelectState extends MusicBeatState
 	var preview:Character;
 	var icon:HealthIcon;
 	var nameText:FlxText;
+	var askText:FlxText;
 	var danceTimer:Float = 0;
 	var singTimer:Float = 0;
 
@@ -35,9 +36,24 @@ class CharacterSelectState extends MusicBeatState
 		help.setFormat(Paths.font('vcr.ttf'), 18, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		add(help);
 
+		askText = new FlxText(0, FlxG.height - 84, FlxG.width, '', 24);
+		askText.setFormat(Paths.font('vcr.ttf'), 24, FlxColor.YELLOW, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		add(askText);
+		refreshAsk();
+		FlxG.mouse.visible = true;
+
 		names = PlayableCharacters.list();
 		selected = Std.int(Math.max(0, names.indexOf(PlayableCharacters.selected)));
 		show();
+	}
+
+	function refreshAsk()
+		askText.text = 'CTRL - Ask before each song (Recommended): ${PlayableCharacters.askEachSong ? 'ON' : 'OFF'}';
+
+	override function destroy()
+	{
+		FlxG.mouse.visible = false;
+		super.destroy();
 	}
 
 	function show()
@@ -97,6 +113,13 @@ class CharacterSelectState extends MusicBeatState
 		{
 			preview.playAnim(controls.UI_UP_P ? 'singUP' : 'singDOWN', true);
 			singTimer = 0.8;
+		}
+
+		if (FlxG.keys.justPressed.CONTROL || (FlxG.mouse.justPressed && FlxG.mouse.overlaps(askText)))
+		{
+			PlayableCharacters.askEachSong = !PlayableCharacters.askEachSong;
+			FlxG.sound.play(Paths.sound('scrollMenu'));
+			refreshAsk();
 		}
 
 		if (controls.ACCEPT)

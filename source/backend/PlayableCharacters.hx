@@ -32,6 +32,36 @@ class PlayableCharacters
 		return value;
 	}
 
+	/** Ask before every Freeplay song whether to use the skin. On by default. **/
+	public static var askEachSong(get, set):Bool;
+
+	static function get_askEachSong():Bool
+		return FlxG.save.data.askPlayableCharacter != false;
+
+	static function set_askEachSong(value:Bool):Bool
+	{
+		FlxG.save.data.askPlayableCharacter = value;
+		FlxG.save.flush();
+		return value;
+	}
+
+	// Answer for the song being played
+	static var useSkin:Bool = true;
+	static var confirmed:Bool = false;
+
+	/** The player said yes or no for the next song. A yes also covers songs like Blazin. **/
+	public static function answer(use:Bool)
+	{
+		useSkin = confirmed = use;
+	}
+
+	/** No question was asked: the skin is used, except where it would break the song. **/
+	public static function resetAnswer()
+	{
+		useSkin = true;
+		confirmed = false;
+	}
+
 	public static function createFolder()
 	{
 		#if MODS_ALLOWED
@@ -98,7 +128,8 @@ class PlayableCharacters
 	public static function apply(original:String):String
 	{
 		var skin:String = selected;
-		if (skin == '' || original == null || LOCKED.indexOf(original) >= 0 || !exists(skin)) return original;
+		if (!useSkin || skin == '' || original == null || !exists(skin)) return original;
+		if (!confirmed && LOCKED.indexOf(original) >= 0) return original;
 
 		// Choosing bf or pico keeps the song's own version of them (bf-car, bf-pixel...)
 		var family:String = skin.split('-')[0];

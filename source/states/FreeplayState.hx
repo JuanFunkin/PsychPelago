@@ -57,6 +57,8 @@ class FreeplayState extends MusicBeatState
 	var apText:FlxText;
 	var apRevision:Int = -1;
 
+	var characterAnswered:Bool = false; // The "use your character?" question was just answered
+
 	override function create()
 	{
 		//Paths.clearStoredMemory();
@@ -458,8 +460,20 @@ class FreeplayState extends MusicBeatState
 			missingTextBG.visible = true;
 			FlxG.sound.play(Paths.sound('cancelMenu'));
 		}
-		else if (controls.ACCEPT && !player.playingMusic)
+		else if (controls.ACCEPT && !characterAnswered && !player.playingMusic
+			&& backend.PlayableCharacters.askEachSong && backend.PlayableCharacters.selected != '')
 		{
+			persistentUpdate = false;
+			openSubState(new substates.CharacterPromptSubState(function(use:Bool)
+			{
+				backend.PlayableCharacters.answer(use);
+				characterAnswered = true;
+			}));
+		}
+		else if ((controls.ACCEPT || characterAnswered) && !player.playingMusic)
+		{
+			if(!characterAnswered) backend.PlayableCharacters.resetAnswer();
+			characterAnswered = false;
 			persistentUpdate = false;
 			var songLowercase:String = Paths.formatToSongPath(songs[curSelected].songName);
 			var poop:String = Highscore.formatSong(songLowercase, curDifficulty);
